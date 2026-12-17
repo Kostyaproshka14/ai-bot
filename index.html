@@ -1,2 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Receptionist 24/7 — Instant Quotes & Automated CRM Booking</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --emerald: #10b981;
+      --emerald-bg: #ecfdf5;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container { width: 100%; max-width: 960px; display: flex; flex-direction: column; gap: 16px; }
+    .header-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--emerald-bg); color: #065f46;
+      font-size: 0.72rem; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; text-transform: uppercase;
+    }
+    .live-dot { width: 7px; height: 7px; background: var(--emerald); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .subtitle { font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; }
+    .niche-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .niche-btn {
+      background: #f1f5f9; border: 1px solid transparent; border-radius: 12px;
+      padding: 12px 10px; font-family: inherit; font-size: 0.85rem; font-weight: 600;
+      color: var(--text-muted); cursor: pointer; transition: 0.2s;
+    }
+    .niche-btn.active { background: var(--primary); color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+            .workspace { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+    .chat-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      box-shadow: var(--shadow); display: flex; flex-direction: column; height: 500px; overflow: hidden;
+    }
+    .chat-header {
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: #ffffff;
+    }
+    .biz-info { display: flex; align-items: center; gap: 10px; }
+    .biz-avatar {
+      width: 34px; height: 34px; border-radius: 10px; background: #eff6ff; color: var(--primary);
+      font-weight: 700; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;
+    }
+    .biz-name { font-weight: 600; font-size: 0.95rem; }
+    .biz-loc { font-size: 0.75rem; color: var(--text-muted); }
+    .clear-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+      font-size: 0.78rem; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .messages-area {
+      flex: 1; padding: 20px; overflow-y: auto; display: flex;
+      flex-direction: column; gap: 12px; background: #fcfdfe;
+    }
+    .msg { max-width: 82%; padding: 12px 16px; border-radius: 14px; font-size: 0.92rem; white-space: pre-wrap; }
+    .msg.bot { align-self: flex-start; background: #f1f5f9; color: var(--text-main); border-bottom-left-radius: 4px; }
+    .msg.user { align-self: flex-end; background: var(--primary); color: #ffffff; border-bottom-right-radius: 4px; }
+    .typing { font-size: 0.82rem; color: var(--text-muted); font-style: italic; padding: 0 20px 8px; display: none; }
+    .quick-prompts {
+      padding: 10px 16px; border-top: 1px solid var(--border); background: #ffffff;
+      display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    }
+    .quick-prompts::-webkit-scrollbar { display: none; }
+    .chip {
+      background: #f8fafc; border: 1px solid var(--border); color: #334155;
+      font-size: 0.78rem; padding: 6px 12px; border-radius: 999px; white-space: nowrap; cursor: pointer;
+    }
+    .input-bar { padding: 12px 16px; border-top: 1px solid var(--border); background: #ffffff; display: flex; gap: 10px; }
+    .input-bar input {
+      flex: 1; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+      font-family: inherit; font-size: 0.92rem; outline: none;
+    }
+    .send-btn {
+      background: var(--primary); color: #ffffff; border: none; border-radius: 10px;
+      padding: 0 20px; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .side-column { display: flex; flex-direction: column; gap: 16px; }
+    .crm-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+    .crm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .crm-title { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+    .crm-status { font-size: 0.75rem; font-weight: 600; color: var(--emerald); background: var(--emerald-bg); padding: 3px 8px; border-radius: 6px; }
+    .crm-placeholder { border: 1px dashed #cbd5e1; border-radius: 12px; padding: 20px 16px; text-align: center; color: var(--text-muted); font-size: 0.84rem; }
+    .crm-booking-box { display: none; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px; }
+    .crm-booking-badge { display: inline-block; background: #16a34a; color: #ffffff; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; margin-bottom: 10px; }
+    .crm-row { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 5px 0; border-bottom: 1px solid #dcfce7; }
+    .crm-row:last-child { border-bottom: none; }
+    .crm-label { color: #166534; font-weight: 500; }
+    .crm-val { color: #052e16; font-weight: 600; text-align: right; }
+    .cta-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff;
+      border-radius: 16px; padding: 22px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
+    }
+    .cta-card h3 { font-size: 1.05rem; font-weight: 700; line-height: 1.35; }
+    .cta-card p { font-size: 0.84rem; color: #cbd5e1; }
+    .cta-btn {
+      background: var(--emerald); color: #ffffff; border: none; border-radius: 10px;
+      padding: 12px 16px; font-weight: 600; font-size: 0.92rem; cursor: pointer; margin-top: 4px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: #ffffff; border-radius: 16px; max-width: 420px; width: 100%;
+      padding: 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .email-box {
+      background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; font-weight: 600;
+    }
+    .copy-btn { background: #ffffff; border: 1px solid var(--border); padding: 5px 10px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-primary { flex: 1; background: var(--primary); color: #ffffff; text-decoration: none; text-align: center; padding: 11px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; }
+    .modal-close { background: #f1f5f9; border: none; padding: 11px 16px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; cursor: pointer; color: var(--text-muted); }
+    @media (max-width: 768px) { .workspace { grid-template-columns: 1fr; } .chat-card { height: 440px; } }
+  </style>
+</head>
+      <body>
+  <div class="container">
+    <div class="header-card">
+      <div class="title-group">
+        <h1>AI Receptionist 24/7 <span class="live-badge"><span class="live-dot"></span>Live Demo</span></h1>
+        <p class="subtitle">Instant Price Quotes • Automated CRM Booking • Strict Price Guardrails</p>
+      </div>
+      <div class="niche-tabs">
+        <button class="niche-btn active" data-niche="detailing">Auto Detailing</button>
+        <button class="niche-btn" data-niche="kitchens">Custom Kitchens</button>
+        <button class="niche-btn" data-niche="dental">Dental Studio</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <div class="chat-card">
+        <div class="chat-header">
+          <div class="biz-info">
+            <div class="biz-avatar" id="bizAvatar">AD</div>
+            <div><div class="biz-name" id="bizName">Apex Auto Detailing</div><div class="biz-loc" id="bizLoc">Austin, TX</div></div>
+          </div>
+          <button class="clear-btn" id="clearBtn">Reset</button>
+        </div>
+        <div class="messages-area" id="messagesArea"></div>
+        <div class="typing" id="typingIndicator">Typing...</div>
+        <div class="quick-prompts" id="quickPrompts"></div>
+        <div class="input-bar">
+          <input type="text" id="userInput" placeholder="Ask for a quote..." />
+          <button type="button" class="send-btn" id="sendBtn">Send</button>
+        </div>
+      </div>
+      <div class="side-column">
+        <div class="crm-card">
+          <div class="crm-header"><span class="crm-title">Live CRM Sync</span><span class="crm-status">Ready</span></div>
+          <div class="crm-placeholder" id="crmPlaceholder">Book an appointment in chat to see a live CRM lead here.</div>
+          <div class="crm-booking-box" id="crmBookingBox">
+            <div class="crm-booking-badge">Synced to Calendar & CRM</div>
+            <div class="crm-row"><span class="crm-label">Service:</span><span class="crm-val" id="crmService">—</span></div>
+            <div class="crm-row"><span class="crm-label">Quote:</span><span class="crm-val" id="crmPrice">—</span></div>
+            <div class="crm-row"><span class="crm-label">Time:</span><span class="crm-val" id="crmTime">—</span></div>
+            <div class="crm-row"><span class="crm-label">Client:</span><span class="crm-val" id="crmClient">—</span></div>
+          </div>
+        </div>
+        <div class="cta-card">
+          <h3>Want this AI trained on your price list?</h3>
+          <p>Custom setup in 48 hours. Connects to your site and CRM.</p>
+          <button class="cta-btn" id="openModalBtn">Get Custom Setup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2>Get Your Custom AI Bot</h2>
+      <p>Send us your price list to get a custom demo in 24 hours:</p>
+      <div class="email-box"><span>e18858887@gmail.com</span><button class="copy-btn" id="copyEmailBtn">Copy</button></div>
+      <div class="modal-actions"><button class="modal-close" id="closeModalBtn">Close</button></div>
+    </div>
+  </div>
+              <script>
+    const NICHES = {
+      detailing: {
+        avatar: "AD", name: "Apex Auto Detailing", loc: "Austin, TX",
+        greeting: "Hi! I am Sarah at Apex Auto Detailing. Ask for an instant quote or book a bay. What vehicle do you drive?",
+        prompts: ["Ceramic coating price for SUV?", "Book interior detailing tomorrow 10 AM", "What is in deep interior?"]
+      },
+      kitchens: {
+        avatar: "VK", name: "Vanguard Custom Kitchens", loc: "Denver, CO",
+        greeting: "Welcome to Vanguard Custom Kitchens! I am Emma. Planning a full remodel or cabinet refacing?",
+        prompts: ["Full custom kitchen cost?", "Book free 3D design Friday 10:30 AM", "Do you do cabinet refacing?"]
+      },
+      dental: {
+        avatar: "BS", name: "BrightSmile Dental Studio", loc: "Miami, FL",
+        greeting: "Hello! I am Chloe at BrightSmile Dental Studio. Ask about treatment pricing, PPO insurance, or book a visit.",
+        prompts: ["New patient exam price?", "Book emergency visit today 4:15 PM", "Do you accept PPO insurance?"]
+      }
+    };
+
+    let currentNiche = "detailing";
+    let chatHistory = [];
+    const el = (id) => document.getElementById(id);
+
+    function renderNiche(key) {
+      currentNiche = key;
+      chatHistory = [];
+      const d = NICHES[key];
+      el("bizAvatar").textContent = d.avatar;
+      el("bizName").textContent = d.name;
+      el("bizLoc").textContent = d.loc;
+      el("crmPlaceholder").style.display = "block";
+      el("crmBookingBox").style.display = "none";
+      el("messagesArea").innerHTML = "";
+      addMsg("bot", d.greeting);
+      el("quickPrompts").innerHTML = "";
+      d.prompts.forEach(txt => {
+        const b = document.createElement("button");
+        b.className = "chip";
+        b.textContent = txt;
+        b.onclick = () => sendMsg(txt);
+        el("quickPrompts").appendChild(b);
+      });
+    }
+
+    function addMsg(role, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text;
+      el("messagesArea").appendChild(div);
+      el("messagesArea").scrollTop = el("messagesArea").scrollHeight;
+    }
+
+    async function sendMsg(text) {
+      const msg = text.trim();
+      if (!msg) return;
+      addMsg("user", msg);
+      el("userInput").value = "";
+      el("sendBtn").disabled = true;
+      el("typingIndicator").style.display = "block";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg, niche: currentNiche, history: chatHistory })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Server error");
+        chatHistory.push({ role: "user", content: msg }, { role: "assistant", content: data.reply });
+        addMsg("bot", data.reply);
+        if (data.crm_booking) {
+          el("crmPlaceholder").style.display = "none";
+          el("crmBookingBox").style.display = "block";
+          el("crmService").textContent = data.crm_booking.service || "Service";
+          el("crmPrice").textContent = data.crm_booking.price || "Confirmed";
+          el("crmTime").textContent = data.crm_booking.time || "Scheduled";
+          el("crmClient").textContent = data.crm_booking.client || "Client";
+        }
+      } catch (e) {
+        addMsg("bot", "Error: " + e.message);
+      } finally {
+        el("typingIndicator").style.display = "none";
+        el("sendBtn").disabled = false;
+      }
+    }
+
+    document.querySelectorAll(".niche-btn").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".niche-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        renderNiche(b.dataset.niche);
+      };
+    });
+
+    el("sendBtn").onclick = () => sendMsg(el("userInput").value);
+    el("userInput").onkeydown = (e) => { if (e.key === "Enter") sendMsg(el("userInput").value); };
+    el("clearBtn").onclick = () => renderNiche(currentNiche);
+    el("openModalBtn").onclick = () => el("modalBackdrop").style.display = "flex";
+    el("closeModalBtn").onclick = () => el("modalBackdrop").style.display = "none";
+    el("copyEmailBtn").onclick = function () {
+      navigator.clipboard.writeText("e18858887@gmail.com");
+      this.textContent = "Copied!";
+      setTimeout(() => (this.textContent = "Copy"), 2000);
+    };
+
+    renderNiche("detailing");
+  </script>
+</body>
+</html>
 
       
