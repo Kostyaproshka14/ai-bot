@@ -206,20 +206,26 @@
       <div class="modal-actions"><button class="modal-close" id="closeModalBtn">Close</button></div>
     </div>
   </div>
-              <script>
+                <script>
+    const GPTUNNEL_KEY = "ВСТАВЬ_СЮДА_КЛЮЧ";
+    const API_URL = "https://" + "gptunnel.ru/v1/chat/completions";
+
     const NICHES = {
       detailing: {
         avatar: "AD", name: "Apex Auto Detailing", loc: "Austin, TX",
+        prompt: 'You are Sarah, AI Receptionist at Apex Auto Detailing (Austin, TX). Give instant quotes and book bays. Prices: Express Wash $85 Sedan / $110 SUV; Deep Interior $190 Sedan / $240 SUV; Paint Correction $350+; Full Ceramic Coating $899 Sedan / $1099 SUV. Slots: Tomorrow 10 AM, 1:30 PM, Thu 11 AM. Keep replies 2-3 sentences, move toward booking. When user confirms service, time, and name/car, append at the end: [CRM_DATA]{"service":"Service","price":"$XXX","time":"Time","client":"Client"}[/CRM_DATA]',
         greeting: "Hi! I am Sarah at Apex Auto Detailing. Ask for an instant quote or book a bay. What vehicle do you drive?",
         prompts: ["Ceramic coating price for SUV?", "Book interior detailing tomorrow 10 AM", "What is in deep interior?"]
       },
       kitchens: {
         avatar: "VK", name: "Vanguard Custom Kitchens", loc: "Denver, CO",
+        prompt: 'You are Emma, design consultant AI at Vanguard Custom Kitchens (Denver, CO). Give estimates and book free 3D design visits. Prices: Cabinet Refacing $6,500-$11,000; Semi-Custom Remodel $18k-$32k; Full Custom Kitchen $35k-$65k+; Free 3D Design Visit $0. Slots: Tomorrow 2 PM, Fri 10:30 AM, Sat 12 PM. Keep replies 2-3 sentences. When confirmed with name/project, append: [CRM_DATA]{"service":"Free 3D Design","price":"Est. Quote","time":"Time","client":"Client"}[/CRM_DATA]',
         greeting: "Welcome to Vanguard Custom Kitchens! I am Emma. Planning a full remodel or cabinet refacing?",
         prompts: ["Full custom kitchen cost?", "Book free 3D design Friday 10:30 AM", "Do you do cabinet refacing?"]
       },
       dental: {
         avatar: "BS", name: "BrightSmile Dental Studio", loc: "Miami, FL",
+        prompt: 'You are Chloe, patient coordinator AI at BrightSmile Dental Studio (Miami, FL). We accept PPO insurance. Prices: New Patient Exam & Cleaning $129 ($0 with PPO); Laser Whitening $349; Veneers $1,150/tooth; Invisalign Consult Free ($3,800 full); Emergency Exam $99. Slots: Today 4:15 PM, Tomorrow 9:30 AM, Thu 3 PM. Keep replies 2-3 sentences. When confirmed with name, append: [CRM_DATA]{"service":"Dental Visit","price":"$129 / PPO","time":"Time","client":"Patient"}[/CRM_DATA]',
         greeting: "Hello! I am Chloe at BrightSmile Dental Studio. Ask about treatment pricing, PPO insurance, or book a visit.",
         prompts: ["New patient exam price?", "Book emergency visit today 4:15 PM", "Do you accept PPO insurance?"]
       }
@@ -266,22 +272,30 @@
       el("sendBtn").disabled = true;
       el("typingIndicator").style.display = "block";
       try {
-        const res = await fetch("/api/chat", {
+        const msgs = [{ role: "system", content: NICHES[currentNiche].prompt }, ...chatHistory.slice(-8), { role: "user", content: msg }];
+        const res = await fetch(API_URL, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: msg, niche: currentNiche, history: chatHistory })
+          headers: { "Authorization": "Bearer " + GPTUNNEL_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "gpt-4o-mini", messages: msgs, temperature: 0.4, max_tokens: 250 })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Server error");
-        chatHistory.push({ role: "user", content: msg }, { role: "assistant", content: data.reply });
-        addMsg("bot", data.reply);
-        if (data.crm_booking) {
+        if (!res.ok) throw new Error(data.error?.message || "API error");
+        let reply = data.choices[0].message.content.trim();
+        let booking = null;
+        if (reply.includes("[CRM_DATA]") && reply.includes("[/CRM_DATA]")) {
+          const rawJson = reply.slice(reply.indexOf("[CRM_DATA]") + 10, reply.indexOf("[/CRM_DATA]")).trim();
+          try { booking = JSON.parse(rawJson); } catch (e) {}
+          reply = reply.slice(0, reply.indexOf("[CRM_DATA]")).trim();
+        }
+        chatHistory.push({ role: "user", content: msg }, { role: "assistant", content: reply });
+        addMsg("bot", reply);
+        if (booking) {
           el("crmPlaceholder").style.display = "none";
           el("crmBookingBox").style.display = "block";
-          el("crmService").textContent = data.crm_booking.service || "Service";
-          el("crmPrice").textContent = data.crm_booking.price || "Confirmed";
-          el("crmTime").textContent = data.crm_booking.time || "Scheduled";
-          el("crmClient").textContent = data.crm_booking.client || "Client";
+          el("crmService").textContent = booking.service || "Service";
+          el("crmPrice").textContent = booking.price || "Confirmed";
+          el("crmTime").textContent = booking.time || "Scheduled";
+          el("crmClient").textContent = booking.client || "Client";
         }
       } catch (e) {
         addMsg("bot", "Error: " + e.message);
@@ -314,5 +328,7 @@
   </script>
 </body>
 </html>
+
+            
 
       
